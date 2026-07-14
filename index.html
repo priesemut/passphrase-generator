@@ -36,6 +36,34 @@
   --rp:       999px;
 }
 
+:root.light {
+  --bg:       #EEF2FF;
+  --s0:       #FFFFFF;
+  --s1:       #F5F7FE;
+  --s2:       #EBF0FA;
+  --s3:       #DDE6F5;
+
+  --b0:       rgba(64,104,240,0.14);
+  --b1:       #BFCDE4;
+  --b2:       #9FB5D0;
+
+  --glow:     rgba(64,104,240,0.12);
+
+  --t0:       #0D1830;
+  --t1:       #3A5278;
+  --t2:       #6B88AC;
+}
+
+:root.light body {
+  background-image:
+    radial-gradient(ellipse 80% 40% at 50% 0%, rgba(64,104,240,0.06) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 25% at 85% 90%, rgba(123,92,245,0.03) 0%, transparent 55%);
+}
+
+:root.light .card {
+  box-shadow: 0 1px 0 rgba(255,255,255,1) inset, 0 4px 24px rgba(64,104,240,0.09);
+}
+
 html { font-size: 15px; }
 
 body {
@@ -156,6 +184,23 @@ body {
 .lang-flag { font-size: 1.25rem; line-height: 1; flex-shrink: 0; }
 .lang-name { font-size: 0.82rem; font-weight: 600; display: block; }
 .lang-sub  { font-size: 0.64rem; color: var(--t1); margin-top: 1px; display: block; font-variant-numeric: tabular-nums; }
+
+/* Theme toggle */
+.theme-btn {
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  width: 34px; height: 34px;
+  background: var(--s1);
+  border: 1px solid var(--b0);
+  border-radius: var(--rs);
+  cursor: pointer;
+  color: var(--t1);
+  flex-shrink: 0;
+  transition: border-color 0.13s, background 0.13s, color 0.13s;
+}
+.theme-btn:hover { background: var(--s2); border-color: var(--b1); color: var(--t0); }
+.theme-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Sliders */
 .slider-hdr {
@@ -755,6 +800,7 @@ button:focus-visible, input:focus-visible {
       <div class="hdr-title" id="hdrTitle">Passphrase Generator</div>
       <div class="hdr-sub" id="hdrSub">Cryptographically secure &middot; Fully offline &middot; Nothing leaves your browser</div>
     </div>
+    <button class="theme-btn" id="themeToggle" aria-label="Switch to light theme" onclick="setTheme(document.documentElement.classList.contains('light') ? 'dark' : 'light')"></button>
   </header>
 
   <div class="layout">
@@ -1367,6 +1413,21 @@ function applyI18n(lang) {
   document.title = t.hdrTitle;
 }
 
+// ── Theme ─────────────────────────────────────────────────────────────────────
+const THEME_ICONS = {
+  sun:  '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>',
+  moon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+};
+
+function setTheme(t) {
+  document.documentElement.classList.toggle('light', t === 'light');
+  const btn = document.getElementById('themeToggle');
+  btn.innerHTML    = t === 'light' ? THEME_ICONS.moon : THEME_ICONS.sun;
+  btn.title        = t === 'light' ? 'Switch to dark theme' : 'Switch to light theme';
+  btn.setAttribute('aria-label', btn.title);
+  try { localStorage.setItem('pgen-theme', t); } catch(e) {}
+}
+
 // ── Keyboard shortcuts ────────────────────────────────────────────────────────
 document.addEventListener('keydown', e => {
   const tag = document.activeElement.tagName;
@@ -1378,6 +1439,11 @@ document.addEventListener('keydown', e => {
 updateSlider('wcount');
 updateSlider('pcount');
 document.getElementById('digitRow').classList.add('visible');
+
+// Theme: honour stored preference, then system preference, default dark
+const storedTheme = (() => { try { return localStorage.getItem('pgen-theme'); } catch(e) { return null; } })();
+const prefersLight = window.matchMedia('(prefers-color-scheme: light)').matches;
+setTheme(storedTheme || (prefersLight ? 'light' : 'dark'));
 
 // Detect browser language; default to German if the browser reports any de-* locale
 const browserLang = (navigator.language || 'en').slice(0, 2).toLowerCase();
